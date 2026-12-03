@@ -55,93 +55,312 @@
 <p class="note">This tracker supports self-awareness and habit change; it does not treat masturbation itself as a medical disorder. Focus on whether your behaviour feels compulsive and affects your life, not on shame or perfection.</p>
 </div>
 <script>
+
 (()=>{
 const START='2026-12-03', END='2031-12-03', KEY='pixelReset5Data_v1';
 const start=new Date(START+'T12:00:00'), end=new Date(END+'T12:00:00');
 const DAY=86400000, total=Math.round((end-start)/DAY)+1;
-let data={}; try{data=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){data={}}
-let selected=START, view=new Date(start.getFullYear(),start.getMonth(),1);
+
+let data={};
+try {
+  data=JSON.parse(localStorage.getItem(KEY)||'{}');
+} catch(e) {
+  data={};
+}
+
 const $=id=>document.getElementById(id);
 const dateObj=s=>new Date(s+'T12:00:00');
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const dayNum=s=>Math.floor((dateObj(s)-start)/DAY)+1;
 const valid=s=>s>=START&&s<=END;
+
+function getToday(){
+  const today=iso(new Date());
+  if(today<START)return START;
+  if(today>END)return END;
+  return today;
+}
+
+let selected=getToday();
+let view=new Date(dateObj(selected).getFullYear(),dateObj(selected).getMonth(),1);
+
 const milestones=[
- ['DAY 14', 'First two-week review', '2026-12-16'],
- ['DAY 30', 'One-month consistency review', '2027-01-01'],
- ['DAY 90', 'Three-month reflection', '2027-03-02'],
- ['DAY 108', 'Personal checkpoint', '2027-03-20'],
- ['DAY 180', 'Six-month review', '2027-05-31'],
- ['1 YEAR', 'Annual reflection', '2027-12-03'],
- ['2 YEARS', 'Two-year reflection', '2028-12-03'],
- ['3 YEARS', 'Three-year reflection', '2029-12-03'],
- ['4 YEARS', 'Four-year reflection', '2030-12-03'],
- ['5 YEARS', 'Five-year milestone', '2031-12-03']
+ ['DAY 14','First two-week review','2026-12-16'],
+ ['DAY 30','One-month consistency review','2027-01-01'],
+ ['DAY 90','Three-month reflection','2027-03-02'],
+ ['DAY 108','Personal checkpoint','2027-03-20'],
+ ['DAY 180','Six-month review','2027-05-31'],
+ ['1 YEAR','Annual reflection','2027-12-03'],
+ ['2 YEARS','Two-year reflection','2028-12-03'],
+ ['3 YEARS','Three-year reflection','2029-12-03'],
+ ['4 YEARS','Four-year reflection','2030-12-03'],
+ ['5 YEARS','Five-year milestone','2031-12-03']
 ];
-function persist(){localStorage.setItem(KEY,JSON.stringify(data));}
-function setChoice(group,value){document.querySelectorAll('#'+group+' .choice').forEach(b=>b.classList.toggle('active',b.dataset.v===value));}
-function loadDay(){
- $('date').value=selected; const d=data[selected]||{};
- $('done').checked=!!d.done; setChoice('feelings',d.feeling||'');setChoice('urges',d.urge||'');
- $('mood').value=d.mood||5;$('moodValue').textContent=($('mood').value)+' / 10';$('journal').value=d.journal||'';
- $('selectedTag').textContent='DAY '+dayNum(selected);
- renderCalendar();renderStats();
+
+function persist(){
+  localStorage.setItem(KEY,JSON.stringify(data));
 }
-function saveDay(){
- const old=data[selected]||{};
- data[selected]={done:$('done').checked,feeling:document.querySelector('#feelings .active')?.dataset.v||'',urge:document.querySelector('#urges .active')?.dataset.v||'',mood:+$('mood').value,journal:$('journal').value};
- if(!data[selected].done&&!data[selected].feeling&&!data[selected].urge&&!data[selected].journal.trim()&&data[selected].mood===5)delete data[selected];
- persist();$('toast').textContent='SAVED LOCALLY · '+selected;renderCalendar();renderStats();
-}
-function renderStats(){
- const records=Object.entries(data).filter(([k,v])=>valid(k));
- const done=records.filter(([k,v])=>v.done).length;
- const today=iso(new Date()); let streak=0, cursor=valid(today)?(data[today]?.done?today:iso(new Date(dateObj(today)-DAY))):selected;
- while(valid(cursor)&&data[cursor]?.done){streak++;cursor=iso(new Date(dateObj(cursor)-DAY));}
- const moods=records.map(([k,v])=>v.mood).filter(x=>Number.isFinite(x));
- const avg=moods.length?(moods.reduce((a,b)=>a+b,0)/moods.length).toFixed(1):'—';
- const journalCount=records.filter(([k,v])=>v.journal?.trim()).length;
- let elapsed=Math.max(0,Math.min(total,dayNum(selected)));
- $('completed').textContent=done;$('remaining').textContent=total-done;$('bestMood').textContent=avg;$('entries').textContent=journalCount;
- $('percent').textContent=(done/total*100).toFixed(1)+'%';$('dayCount').textContent='DAY '+elapsed+' / '+total;$('bar').style.width=(done/total*100)+'%';$('streak').innerHTML=streak+' <span style="font-size:18px">DAYS</span>';
-}
-function renderCalendar(){
- $('monthTitle').textContent=view.toLocaleString('en-US',{month:'long',year:'numeric'}).toUpperCase();
- const cal=$('calendar');cal.innerHTML='';
- ['SUN','MON','TUE','WED','THU','FRI','SAT'].forEach(x=>{let e=document.createElement('div');e.className='dow';e.textContent=x;cal.append(e)});
- const first=new Date(view.getFullYear(),view.getMonth(),1), offset=first.getDay(), days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
- for(let i=0;i<42;i++){let n=i-offset+1,d=new Date(view.getFullYear(),view.getMonth(),n),s=iso(d),b=document.createElement('button');b.className='day';b.textContent=d.getDate();
- if(n<1||n>days)b.classList.add('out');
- if(!valid(s))b.classList.add('future');
- if(data[s]?.done)b.classList.add('done');
- if(s===selected)b.classList.add('selected');
- if(data[s]&&(!data[s].done)) {let dot=document.createElement('span');dot.className='dot';dot.textContent='•';b.append(dot)}
- b.disabled=!valid(s);b.addEventListener('click',()=>{selected=s;view=new Date(d.getFullYear(),d.getMonth(),1);loadDay()});cal.append(b);
- }
-}
-function renderMilestones(){
- const box=$('milestones');box.innerHTML='';
- milestones.forEach(([name,desc,date])=>{let e=document.createElement('div');e.className='mile'+(data[date]?.done?' done':'');
- let n=document.createElement('b');n.textContent=name;let mid=document.createElement('div');mid.textContent=desc;let sm=document.createElement('small');sm.textContent=dateObj(date).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});mid.append(sm);let status=document.createElement('em');status.textContent=data[date]?.done?'CHECKED ✓':(date<iso(new Date())?'PAST':'UPCOMING');e.append(n,mid,status);box.append(e)});
-}
-$('date').addEventListener('change',e=>{if(valid(e.target.value)){selected=e.target.value;let d=dateObj(selected);view=new Date(d.getFullYear(),d.getMonth(),1);loadDay()}});
-$('save').onclick=()=>{saveDay();renderMilestones()};
-$('clear').onclick=()=>{if(confirm('Clear this date’s saved check-in?')){delete data[selected];persist();loadDay();$('toast').textContent='DAY CLEARED'}};
-$('mood').oninput=()=>{$('moodValue').textContent=$('mood').value+' / 10'};
-['feelings','urges'].forEach(id=>$(id).addEventListener('click',e=>{let b=e.target.closest('.choice');if(b)setChoice(id,b.dataset.v)}));
-$('prev').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);renderCalendar()};
-$('next').onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);renderCalendar()};
-$('export').onclick=()=>{let blob=new Blob([JSON.stringify({app:'RESET//5',start:START,end:END,data},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='reset5-backup-'+iso(new Date())+'.json';a.click();URL.revokeObjectURL(a.href)};
-$('importBtn').onclick=()=>$('importFile').click();
-$('importFile').onchange=async e=>{try{let obj=JSON.parse(await e.target.files[0].text());if(!obj.data||typeof obj.data!=='object')throw Error();data={...data,...obj.data};persist();loadDay();renderMilestones();$('toast').textContent='BACKUP IMPORTED'}catch(err){alert('Could not read that backup file.')}e.target.value=''};
-$('todayLabel').textContent='STARTS 03 DEC 2026';$('date').value=START;renderMilestones();loadDay();
-})();
-</script>
-<script>
-if ("serviceWorker" in navigator && location.protocol !== "file:") {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js").catch(err => console.warn("Offline setup unavailable:", err));
+
+function setChoice(group,value){
+  document.querySelectorAll('#'+group+' .choice').forEach(b=>{
+    b.classList.toggle('active',b.dataset.v===value);
   });
 }
+
+function loadDay(){
+  $('date').value=selected;
+  const d=data[selected]||{};
+
+  $('done').checked=!!d.done;
+  setChoice('feelings',d.feeling||'');
+  setChoice('urges',d.urge||'');
+
+  $('mood').value=d.mood??5;
+  $('moodValue').textContent=$('mood').value+' / 10';
+  $('journal').value=d.journal||'';
+
+  $('selectedTag').textContent='DAY '+dayNum(selected);
+
+  renderCalendar();
+  renderStats();
+}
+
+function saveDay(){
+  data[selected]={
+    done:$('done').checked,
+    feeling:document.querySelector('#feelings .active')?.dataset.v||'',
+    urge:document.querySelector('#urges .active')?.dataset.v||'',
+    mood:+$('mood').value,
+    journal:$('journal').value
+  };
+
+  const entry=data[selected];
+
+  if(!entry.done&&!entry.feeling&&!entry.urge&&!entry.journal.trim()&&entry.mood===5){
+    delete data[selected];
+  }
+
+  persist();
+
+  const savedDate=selected;
+
+  // Automatically move to the next day.
+  if(selected<END){
+    const nextDate=new Date(dateObj(selected).getTime()+DAY);
+    selected=iso(nextDate);
+    view=new Date(nextDate.getFullYear(),nextDate.getMonth(),1);
+  }
+
+  loadDay();
+  renderMilestones();
+
+  $('toast').textContent=
+    'SAVED '+savedDate+' · NEXT: '+selected;
+}
+
+function renderStats(){
+  const records=Object.entries(data).filter(([k])=>valid(k));
+  const done=records.filter(([k,v])=>v.done).length;
+
+  const today=getToday();
+  let cursor=valid(today)
+    ?(data[today]?.done?today:iso(new Date(dateObj(today).getTime()-DAY)))
+    :selected;
+
+  let streak=0;
+  while(valid(cursor)&&data[cursor]?.done){
+    streak++;
+    cursor=iso(new Date(dateObj(cursor).getTime()-DAY));
+  }
+
+  const moods=records.map(([k,v])=>v.mood).filter(x=>Number.isFinite(x));
+  const avg=moods.length
+    ?(moods.reduce((a,b)=>a+b,0)/moods.length).toFixed(1)
+    :'—';
+
+  const journalCount=records.filter(([k,v])=>v.journal?.trim()).length;
+
+  const elapsed=Math.max(0,Math.min(total,dayNum(selected)));
+
+  $('completed').textContent=done;
+  $('remaining').textContent=total-done;
+  $('bestMood').textContent=avg;
+  $('entries').textContent=journalCount;
+  $('percent').textContent=(done/total*100).toFixed(1)+'%';
+  $('dayCount').textContent='DAY '+elapsed+' / '+total;
+  $('bar').style.width=(done/total*100)+'%';
+  $('streak').innerHTML=streak+' <span style="font-size:18px">DAYS</span>';
+}
+
+function renderCalendar(){
+  $('monthTitle').textContent=view.toLocaleString('en-US',{
+    month:'long',
+    year:'numeric'
+  }).toUpperCase();
+
+  const cal=$('calendar');
+  cal.innerHTML='';
+
+  ['SUN','MON','TUE','WED','THU','FRI','SAT'].forEach(x=>{
+    const e=document.createElement('div');
+    e.className='dow';
+    e.textContent=x;
+    cal.append(e);
+  });
+
+  const first=new Date(view.getFullYear(),view.getMonth(),1);
+  const offset=first.getDay();
+  const days=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
+
+  for(let i=0;i<42;i++){
+    const n=i-offset+1;
+    const d=new Date(view.getFullYear(),view.getMonth(),n);
+    const s=iso(d);
+    const b=document.createElement('button');
+
+    b.className='day';
+    b.textContent=d.getDate();
+
+    if(n<1||n>days)b.classList.add('out');
+    if(!valid(s))b.classList.add('future');
+    if(data[s]?.done)b.classList.add('done');
+    if(s===selected)b.classList.add('selected');
+
+    if(data[s]&&!data[s].done){
+      const dot=document.createElement('span');
+      dot.className='dot';
+      dot.textContent='•';
+      b.append(dot);
+    }
+
+    b.disabled=!valid(s);
+
+    b.addEventListener('click',()=>{
+      selected=s;
+      view=new Date(d.getFullYear(),d.getMonth(),1);
+      loadDay();
+    });
+
+    cal.append(b);
+  }
+}
+
+function renderMilestones(){
+  const box=$('milestones');
+  box.innerHTML='';
+
+  milestones.forEach(([name,desc,date])=>{
+    const e=document.createElement('div');
+    e.className='mile'+(data[date]?.done?' done':'');
+
+    const n=document.createElement('b');
+    n.textContent=name;
+
+    const mid=document.createElement('div');
+    mid.textContent=desc;
+
+    const sm=document.createElement('small');
+    sm.textContent=dateObj(date).toLocaleDateString('en-IN',{
+      day:'numeric',
+      month:'short',
+      year:'numeric'
+    });
+    mid.append(sm);
+
+    const status=document.createElement('em');
+    status.textContent=data[date]?.done
+      ?'CHECKED ✓'
+      :(date<iso(new Date())?'PAST':'UPCOMING');
+
+    e.append(n,mid,status);
+    box.append(e);
+  });
+}
+
+$('date').addEventListener('change',e=>{
+  if(valid(e.target.value)){
+    selected=e.target.value;
+    const d=dateObj(selected);
+    view=new Date(d.getFullYear(),d.getMonth(),1);
+    loadDay();
+  }
+});
+
+$('save').onclick=saveDay;
+
+$('clear').onclick=()=>{
+  if(confirm('Clear this date’s saved check-in?')){
+    delete data[selected];
+    persist();
+    loadDay();
+    $('toast').textContent='DAY CLEARED';
+  }
+};
+
+$('mood').oninput=()=>{
+  $('moodValue').textContent=$('mood').value+' / 10';
+};
+
+['feelings','urges'].forEach(id=>{
+  $(id).addEventListener('click',e=>{
+    const b=e.target.closest('.choice');
+    if(b)setChoice(id,b.dataset.v);
+  });
+});
+
+$('prev').onclick=()=>{
+  view=new Date(view.getFullYear(),view.getMonth()-1,1);
+  renderCalendar();
+};
+
+$('next').onclick=()=>{
+  view=new Date(view.getFullYear(),view.getMonth()+1,1);
+  renderCalendar();
+};
+
+$('export').onclick=()=>{
+  const blob=new Blob([
+    JSON.stringify({
+      app:'PIXEL//RESET',
+      start:START,
+      end:END,
+      data
+    },null,2)
+  ],{type:'application/json'});
+
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='pixel-reset-backup-'+iso(new Date())+'.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+};
+
+$('importBtn').onclick=()=>$('importFile').click();
+
+$('importFile').onchange=async e=>{
+  try{
+    const obj=JSON.parse(await e.target.files[0].text());
+
+    if(!obj.data||typeof obj.data!=='object')throw Error();
+
+    data={...data,...obj.data};
+    persist();
+    loadDay();
+    renderMilestones();
+    $('toast').textContent='BACKUP IMPORTED';
+  }catch(err){
+    alert('Could not read that backup file.');
+  }
+
+  e.target.value='';
+};
+
+$('todayLabel').textContent='STARTS 03 DEC 2026';
+
+renderMilestones();
+loadDay();
+
+})();
+
 </script>
 </body></html>
