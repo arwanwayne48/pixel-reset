@@ -125,6 +125,7 @@ function loadDay(){
   renderStats();
 }
 
+
 function saveDay(){
   data[selected]={
     done:$('done').checked,
@@ -144,7 +145,6 @@ function saveDay(){
 
   const savedDate=selected;
 
-  // Automatically move to the next day.
   if(selected<END){
     const nextDate=new Date(dateObj(selected).getTime()+DAY);
     selected=iso(nextDate);
@@ -157,6 +157,7 @@ function saveDay(){
   $('toast').textContent=
     'SAVED '+savedDate+' · NEXT: '+selected;
 }
+
 
 function renderStats(){
   const records=Object.entries(data).filter(([k])=>valid(k));
