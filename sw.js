@@ -1,4 +1,4 @@
-const CACHE_NAME = "pixel-reset-v2";
+const CACHE_NAME = "pixel-reset-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
